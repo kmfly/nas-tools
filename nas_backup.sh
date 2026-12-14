@@ -1,6 +1,6 @@
 #!/bin/bash
 # =====================================================================
-# version: v1.1.1 (2026-12-14)
+# version: v1.1.2 (2026-12-14)
 # nas_backup.sh  -  Synology DSM settings collector (offline, read-only)
 #
 # Collects : rclone config / mount commands, Task Scheduler tasks,
@@ -13,7 +13,7 @@
 # Result       :  /tmp/nas_backup.tgz
 # =====================================================================
 
-TOOL_VERSION="v1.1.1 (2026-12-14)"
+TOOL_VERSION="v1.1.2 (2026-12-14)"
 LOCKEXT="L0CK3D"
 MAXFILE_MB=100     # skip any single file larger than this
 MAXDIR_MB=500      # docker data dirs larger than this -> config-like files only

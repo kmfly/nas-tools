@@ -1,5 +1,5 @@
 @echo off
-rem version: v1.1.1 (2026-12-14)
+rem version: v1.1.2 (2026-12-14)
 rem NAS tool launcher: backup / restore / loader USB (one menu)
 rem Opens in Windows Terminal (nicer fonts) if available, otherwise in PowerShell console
 set "PS1=%~dp0nas_tool.ps1"

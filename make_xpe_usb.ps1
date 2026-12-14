@@ -1,6 +1,6 @@
 ﻿# =====================================================================
 # make_xpe_usb.ps1  -  헤놀로지(Xpenology) 로더 부팅 USB 만들기
-# version: v1.1.1 (2026-12-14)
+# version: v1.1.2 (2026-12-14)
 #
 #  1) nas_backup_* 폴더에서 기존 NAS 정보(모델/SN/MAC/DSM/CPU/로더종류) 읽기
 #  2) RR 또는 ARC 로더를 GitHub에서 자동 다운로드
@@ -12,7 +12,7 @@
 # 실행: "헤놀로지_NAS_도구.bat" → 메뉴 3번(만들기) / 4번(가상 부팅 테스트)
 # =====================================================================
 param([switch]$TestOnly, [switch]$Make)
-$ToolVersion = 'v1.1.1 (2026-12-14)'
+$ToolVersion = 'v1.1.2 (2026-12-14)'
 $ErrorActionPreference = 'Stop'
 $ProgressPreference    = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -263,7 +263,7 @@ function Test-VirtualBoot([int]$n, [switch]$NoAsk) {
     $Ask = -not $NoAsk
     Head '4. 가상 부팅 테스트 (QEMU)'
     Say 'USB를 가상 PC로 부팅해서 RR 메뉴가 뜨는지 확인합니다.'
-    Say '  - USB에는 아무것도 쓰지 않음 (snapshot 모드: 변경 내용은 임시 파일에만)'
+    Say '  - USB에는 아무것도 쓰지 않음 (USB 내용을 PC의 임시 파일로 복사해서 그 복사본을 부팅)'
     Say '  - 구형 메인보드와 같은 Legacy BIOS 방식으로 부팅'
     if ($Ask) { $q = Read-Host '테스트할까요? (y = 테스트, 엔터 = 건너뛰기)' } else { $q = 'y' }
     if ($q -match '^[yY]') {
@@ -312,9 +312,36 @@ function Test-VirtualBoot([int]$n, [switch]$NoAsk) {
             Say 'QEMU 창에 RR 접속 안내(IP, 포트)가 나올 때까지 기다리세요.' Cyan
             Say '그다음 PC 브라우저에서  http://localhost:7681  을 열어 RR 메뉴가 보이면 성공입니다.' Cyan
             Say '메뉴만 확인하고 Build/설치는 하지 말고, QEMU 창을 닫으면 테스트가 끝납니다.' Yellow
+            # USB를 QEMU에 직접 연결하면 Windows에서 '부팅 디스크를 읽을 수 없음'이 날 수 있어 복사본으로 부팅
+            $copy = Join-Path $env:TEMP 'rr_usb_copy.img'
+            $len = [long](Get-Disk -Number $n).Size
+            $ref = Get-ChildItem $Work -Recurse -Filter 'rr.img' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if ($ref -and $ref.Length -lt $len) { $len = [long]$ref.Length }
+            Say ''
+            Say "USB 내용을 복사하는 중 ($(GB $len))..." Cyan
+            $buf = New-Object byte[] (4MB); $pos = [long]0; $script:lastPct = -1
+            $in = $null; $out = $null
+            try {
+                $in = [RawDisk]::Open($n, $false)
+                $out = [IO.File]::Create($copy)
+                while ($pos -lt $len) {
+                    $need = [long][Math]::Min([long]$buf.Length, [long]($len - $pos))
+                    $got = Read-Full $in $buf ([long]([Math]::Ceiling([double]$need / 512) * 512))
+                    if ($got -lt $need) { throw "USB 읽기 오류 ($(GB $pos) 지점)" }
+                    $out.Write($buf, 0, [int]$need); $pos += $need
+                    Show-Pct 'USB 복사 중' $pos $len
+                }
+            } catch {
+                Say "USB를 복사하지 못했습니다: $($_.Exception.Message)" Red
+                return
+            } finally {
+                if ($in) { $in.Dispose() }
+                if ($out) { $out.Dispose() }
+                Write-Progress -Activity 'USB 복사 중' -Completed
+            }
             $qa = @('-name', 'RR-USB-TEST', '-machine', 'q35', '-m', '4096', '-smp', '2')
             if ($whpx) { $qa += @('-accel', 'whpx,kernel-irqchip=off', '-accel', 'tcg') }
-            $qa += @('-drive', "file=\\.\PhysicalDrive$($n),format=raw,if=ide,snapshot=on",
+            $qa += @('-drive', "`"file=$copy,format=raw,if=ide`"",
                     '-boot', 'c',
                     '-nic', 'user,model=e1000,hostfwd=tcp:127.0.0.1:7681-:7681')
             try {
@@ -322,7 +349,7 @@ function Test-VirtualBoot([int]$n, [switch]$NoAsk) {
                 Say '가상 부팅 테스트 종료 (USB 내용은 그대로입니다)' Green
             } catch {
                 Say "QEMU 실행 실패: $($_.Exception.Message)" Red
-            }
+            } finally { Remove-Item $copy -Force -ErrorAction SilentlyContinue }
         }
     }
 }
