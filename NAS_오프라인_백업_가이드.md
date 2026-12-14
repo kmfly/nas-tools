@@ -128,6 +128,12 @@ NAS 랜선을 1번 공유기에 꽂고 2~3분 대기 →  ping NAS_IP
 ## F. NAS 초기화 (오프라인)
 =======================================================================
 
+주의: "모든 데이터 지우기"는 미디어·문서·암호화된 파일까지 모두 지우며 되돌릴 수 없음.
+백업 도구는 설정만 가져오고 공유폴더 파일은 백업하지 않으므로, 실행 전에 결정할 것
+- 암호화되지 않은 파일 → 외장 디스크로 먼저 복사
+- 암호화된 파일을 나중에 풀어 볼 생각 → 기존 디스크는 빼서 보관하고 새 디스크에 설치
+  (이 경우 1번은 건너뛰고, 전원을 끈 뒤 디스크 교체)
+
 1. http://NAS_IP:5000 → 제어판 > 업데이트 및 복원 > 시스템 재설정 > "모든 데이터 지우기"
 2. 재부팅되면 전원 끄기
 3. 기존 로더 USB 빼고 새 USB 꽂기 (기존 USB는 보관만, 다시 쓰지 않기)
@@ -185,8 +191,8 @@ NAS 랜선을 1번 공유기에 꽂고 2~3분 대기 →  ping NAS_IP
 1. rclone 마운트 2개 (원래 systemd 서비스로 돌던 것)
    - mygd:   → /volume1/googledrive   (설정: /volume1/docker/mygd/ 아래 rclone.conf)
    - google: → /volume1/rclone/gds    (설정: /volume1/rclone/ 아래, --drive-gds-mode 사용)
-   - gds 마운트는 수정판 rclone(/bin/rclone)이 필요할 수 있음 → 백업 files\bin\rclone 사용
-     (REPORT "rclone binaries"에 "custom build" 표시된 것)
+   - gds 마운트는 수정판 rclone이 필요 → ghcr.io/wiserain/rclone 도커 이미지 사용 (아래 도커 방식)
+     * 감염된 NAS에서 백업한 rclone 실행 파일(files\bin\rclone 등)은 변조됐을 수 있으므로 쓰지 않기
    - 서비스 파일: 백업 scheduler\unit_rclone.*.txt 의 ExecStart 를 기준으로 다시 만들기
      /etc/systemd/system/rclone.gds.service, rclone.mygd.service → systemctl enable --now
    - 다시 만들 때 바꿀 옵션 (보안):
