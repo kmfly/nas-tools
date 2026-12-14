@@ -1,6 +1,6 @@
 #!/bin/bash
 # =====================================================================
-# version: v1.1.2 (2026-12-14)
+# version: v1.1.4 (2026-12-14)
 # nas_restore.sh - restore selected settings from a nas_backup into a NAS
 #
 # Usage (on NAS):  sudo bash /tmp/nas_restore.sh test|apply
@@ -15,7 +15,7 @@
 #                 rclone binary, task scheduler, ssh keys, git credentials,
 #                 DSM config, old docker image layers (@docker)
 # =====================================================================
-TOOL_VERSION="v1.1.2 (2026-12-14)"
+TOOL_VERSION="v1.1.4 (2026-12-14)"
 MODE="${1:-test}"
 PAYLOAD=/tmp/nas_restore.tgz
 SEL=/tmp/nas_restore_select.txt

@@ -1,6 +1,6 @@
 ﻿# =====================================================================
 # make_xpe_usb.ps1  -  헤놀로지(Xpenology) 로더 부팅 USB 만들기
-# version: v1.1.2 (2026-12-14)
+# version: v1.1.4 (2026-12-14)
 #
 #  1) nas_backup_* 폴더에서 기존 NAS 정보(모델/SN/MAC/DSM/CPU/로더종류) 읽기
 #  2) RR 또는 ARC 로더를 GitHub에서 자동 다운로드
@@ -12,7 +12,7 @@
 # 실행: "헤놀로지_NAS_도구.bat" → 메뉴 3번(만들기) / 4번(가상 부팅 테스트)
 # =====================================================================
 param([switch]$TestOnly, [switch]$Make)
-$ToolVersion = 'v1.1.2 (2026-12-14)'
+$ToolVersion = 'v1.1.4 (2026-12-14)'
 $ErrorActionPreference = 'Stop'
 $ProgressPreference    = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12

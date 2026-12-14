@@ -1,13 +1,13 @@
 ﻿# =====================================================================
 # run_nas_backup.ps1  -  PC(Windows)에서 실행하는 NAS 설정 백업 도구
-# version: v1.1.2 (2026-12-14)
+# version: v1.1.4 (2026-12-14)
 #   1) nas_backup.sh 를 NAS의 /tmp 로 전송
 #   2) NAS에서 sudo 로 실행 (NAS 설정은 바꾸지 않음, 읽기만 함)
 #   3) 결과 nas_backup.tgz 를 이 폴더로 받아서 압축 해제
 #   4) REPORT.txt 요약 표시 + 메모장/탐색기로 열기
 # 실행: "헤놀로지_NAS_도구.bat" → 메뉴 1번
 # =====================================================================
-$ToolVersion = 'v1.1.2 (2026-12-14)'
+$ToolVersion = 'v1.1.4 (2026-12-14)'
 $ErrorActionPreference = 'Continue'
 $here = $PSScriptRoot
 $sh   = Join-Path $here 'nas_backup.sh'

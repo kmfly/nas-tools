@@ -1,13 +1,13 @@
 ﻿# =====================================================================
 # run_nas_restore.ps1  -  PC(Windows)에서 실행하는 NAS 설정 복원 도구
-# version: v1.1.2 (2026-12-14)
+# version: v1.1.4 (2026-12-14)
 #   1) 백업 폴더(nas_backup_*) 선택
 #   2) 복원할 항목 선택 (도커 설정 / rclone.conf / rclone 서비스) - 실행파일·스크립트는 제외
 #   3) 모드 선택: 테스트(/tmp/nas_restore_test 에만 씀) / 실제 복원
 #   4) 백업 + nas_restore.sh 를 묶어 NAS로 전송 → sudo 로 실행 → 결과 표시
 # 실행: "헤놀로지_NAS_도구.bat" → 메뉴 2번
 # =====================================================================
-$ToolVersion = 'v1.1.2 (2026-12-14)'
+$ToolVersion = 'v1.1.4 (2026-12-14)'
 $ErrorActionPreference = 'Continue'
 $here = $PSScriptRoot
 $rsh  = Join-Path $here 'nas_restore.sh'
@@ -81,7 +81,9 @@ Ok "선택: $($bk.Name)"
 # ---------------- 2) 항목 선택 ----------------
 Head '2. 복원할 항목'
 $F = Join-Path $B 'files'
-$nDocker = @(Get-ChildItem (Join-Path $F 'volume*\docker') -Recurse -File -ErrorAction SilentlyContinue).Count
+# 경로에 * 가 있으면 -Recurse 가 내용을 못 세는 경우가 있어, volume 폴더를 먼저 찾고 그 안의 docker 를 셈
+$nDocker = @(Get-ChildItem $F -Directory -Filter 'volume*' -ErrorAction SilentlyContinue |
+             ForEach-Object { Get-ChildItem (Join-Path $_.FullName 'docker') -Recurse -File -Force -ErrorAction SilentlyContinue }).Count
 $nConf   = @(Get-ChildItem $F -Recurse -File -Filter '*rclone*.conf*' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'L0CK3D' }).Count
 $nUnit   = @(Get-ChildItem (Join-Path $B 'scheduler') -Filter 'unit_*.txt' -ErrorAction SilentlyContinue).Count
 $items = @(

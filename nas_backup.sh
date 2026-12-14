@@ -1,6 +1,6 @@
 #!/bin/bash
 # =====================================================================
-# version: v1.1.2 (2026-12-14)
+# version: v1.1.4 (2026-12-14)
 # nas_backup.sh  -  Synology DSM settings collector (offline, read-only)
 #
 # Collects : rclone config / mount commands, Task Scheduler tasks,
@@ -13,7 +13,7 @@
 # Result       :  /tmp/nas_backup.tgz
 # =====================================================================
 
-TOOL_VERSION="v1.1.2 (2026-12-14)"
+TOOL_VERSION="v1.1.4 (2026-12-14)"
 LOCKEXT="L0CK3D"
 MAXFILE_MB=100     # skip any single file larger than this
 MAXDIR_MB=500      # docker data dirs larger than this -> config-like files only
@@ -37,6 +37,14 @@ rm -rf "$B" "$OUT" /tmp/nas_backup.tgz 2>/dev/null
 mkdir -p "$B/files" "$B/system" || { echo "ERROR: cannot create $B"; exit 1; }
 R="$B/REPORT.txt";            : > "$R"
 ENC="$B/encrypted_found.txt"; : > "$ENC"
+
+# ---------- paths never searched ----------
+# cloud (FUSE) mounts and Plex metadata hold huge numbers of files and nothing we need
+SKIP=()
+while read -r _ mp fstype _; do
+  case "$fstype" in fuse|fuse.*) SKIP+=( -path "$(printf '%b' "$mp")" -o );; esac
+done < /proc/mounts
+PRUNE=( '(' "${SKIP[@]}" -name 'Plex Media Server' -o -name '@eaDir' -o -name '#recycle' -o -name '@docker' ')' -prune -o )
 
 # ---------- helpers ----------
 log(){ echo "$*" | tee -a "$R"; }
@@ -128,7 +136,8 @@ sec "1. RCLONE"
 mkdir -p "$B/rclone"
 RC=$(command -v rclone 2>/dev/null)
 log "rclone binary: ${RC:-NOT FOUND IN PATH}"
-{ find / -xdev -type f -name 'rclone' 2>/dev/null; ls -1 /bin/rclone /usr/bin/rclone /usr/local/bin/rclone 2>/dev/null; } | sort -u | head -20 > "$B/rclone/rclone_binaries.txt"
+log "searching for rclone ..."
+{ find / -xdev "${PRUNE[@]}" -type f -name 'rclone' -print 2>/dev/null; ls -1 /bin/rclone /usr/bin/rclone /usr/local/bin/rclone 2>/dev/null; } | sort -u | head -20 > "$B/rclone/rclone_binaries.txt"
 log "--- rclone binaries (copied: custom gds build may not be downloadable) ---"
 while IFS= read -r f; do
   [ -f "$f" ] || continue
@@ -154,12 +163,12 @@ log "--- current fuse/rclone mounts ---"
 cat "$B/rclone/mounts.txt" | tee -a "$R"
 cpf /etc/fuse.conf
 
-log "--- rclone.conf files ---"
+log "--- rclone.conf files (searching disk, cloud mounts and Plex metadata skipped) ---"
 {
-  find / -xdev -name 'rclone.conf*' 2>/dev/null
+  find / -xdev "${PRUNE[@]}" -name 'rclone.conf*' -print 2>/dev/null
   find /root /var/services/homes/ /volume1/homes -maxdepth 5 -name 'rclone.conf*' 2>/dev/null
   for v in /volume*; do
-    [ -d "$v" ] && find "$v" -maxdepth 6 \( -name '#recycle' -o -name '@eaDir' \) -prune -o -name 'rclone*.conf*' -print 2>/dev/null
+    [ -d "$v" ] && find "$v" -maxdepth 6 "${PRUNE[@]}" -name 'rclone*.conf*' -print 2>/dev/null
   done
   grep -ohE -- '--config[= ][^ ]+' "$B/rclone/rclone_processes.txt" 2>/dev/null | sed -E 's/--config[= ]//'
 } | sort -u > "$B/rclone/conf_locations.txt"
@@ -267,7 +276,7 @@ done
 log "--- compose files ---"
 for v in /volume*; do
   [ -d "$v" ] || continue
-  find "$v" -maxdepth 5 \( -name '#recycle' -o -name '@eaDir' -o -name '@docker' \) -prune -o \
+  find "$v" -maxdepth 5 "${PRUNE[@]}" \
     -type f \( -iname '*compose*.yml' -o -iname '*compose*.yaml' -o -iname "*compose*.y*ml.$LOCKEXT" \) -print 2>/dev/null
 done | sort -u | while IFS= read -r f; do cpf "$f"; done
 
@@ -303,7 +312,7 @@ done < "$B/docker/mount_sources.txt"
 sec "4. CUSTOM SCRIPTS ON VOLUMES"
 for v in /volume*; do
   [ -d "$v" ] || continue
-  find "$v" -maxdepth 5 \( -path '*/@*' -o -name '#recycle' \) -prune -o -type f \
+  find "$v" -maxdepth 5 "${PRUNE[@]}" -path '*/@*' -prune -o -type f \
     \( -name '*.sh' -o -name '*.py' -o -name '*.env' -o -name '*.sh.'"$LOCKEXT" -o -name '*.py.'"$LOCKEXT" \) \
     -size -2M -print 2>/dev/null
 done | sort -u > "$B/custom_scripts_list.txt"
