@@ -1,0 +1,5 @@
+# keep bytes exactly as committed (sh = LF for the NAS, ps1/bat = CRLF+BOM for Windows)
+*.sh  -text
+*.ps1 -text
+*.bat -text
+VERSION -text
