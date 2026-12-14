@@ -9,3 +9,7 @@ loader/
 *.zip
 make_xpe_usb_log_*.txt
 old_loader_*.img
+# --- 접속 설정 / compose: 키·토큰이 들어갈 수 있음 ---
+*.conf
+*.yaml
+*.yml
